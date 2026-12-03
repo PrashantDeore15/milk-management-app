@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../models/customer_models.dart';
+import '../../services/firestore_data_service.dart';
 import '../../services/user_session.dart';
 
 class AddCustomerScreen extends StatefulWidget {
@@ -92,21 +93,10 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       }
 
       if (UserSession.can('settings', 'view')) {
-        final snapshot = await UserSession.collection('settings')
-            .doc('milk_rates')
-            .get();
-
-        final savedRates = snapshot.data()?['rates'];
-
-        if (savedRates is Map) {
-          for (final key in rates.keys) {
-            final value = savedRates[key];
-
-            if (value is num && value > 0) {
-              rates[key] = value.toDouble();
-            }
-          }
-        }
+        final savedRates = await FirestoreDataService.instance.getMilkRates();
+        rates['cow'] = savedRates['cow_milk'] ?? rates['cow']!;
+        rates['standard'] = savedRates['buffalo_milk'] ?? rates['standard']!;
+        rates['full_cream'] = savedRates['fresh_milk'] ?? rates['full_cream']!;
       }
     } catch (error) {
       if (mounted) {

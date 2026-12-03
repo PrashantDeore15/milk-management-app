@@ -1051,7 +1051,7 @@ class _HomePageState extends State<_HomePage> {
               width: double.infinity,
               icon: Icons.local_drink_rounded,
               title: 'Daily Milk Entry',
-              subtitle: 'Record and manage customer milk deliveries',
+              subtitle: 'Manage today’s milk delivery & customer entries',
               color: const Color(0xFF35B8A8),
               onTap: () => _open(context, const DailyMilkEntryScreen()),
             ),
@@ -1163,6 +1163,7 @@ class _OverviewMetric extends StatelessWidget {
   }
 }
 
+
 class _QuickAction extends StatelessWidget {
   final double width;
   final IconData icon;
@@ -1188,70 +1189,167 @@ class _QuickAction extends StatelessWidget {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(22),
         child: InkWell(
-          borderRadius: BorderRadius.circular(22),
           onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
           child: Ink(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [color, const Color(0xFFE3F2FD)],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
+                colors: [
+                  const Color(0xFF075E73),
+                  const Color(0xFF078C9E),
+                  color,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(22),
               boxShadow: [
                 BoxShadow(
-                  color: color.withValues(alpha: .2),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
+                  color: const Color(0xFF075E73)
+                      .withValues(alpha: 0.22),
+                  blurRadius: 16,
+                  offset: const Offset(0, 7),
                 ),
               ],
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
-              child: Row(
-                children: [
-                  Container(
-                    width: 58,
-                    height: 58,
+            child: Stack(
+              children: [
+                // Decorative background circles
+                Positioned(
+                  right: -25,
+                  top: -35,
+                  child: Container(
+                    height: 130,
+                    width: 130,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .55),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Icon(icon, color: const Color(0xFF155A8A), size: 30),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            color: Color(0xFF123B5D),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 17,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          subtitle,
-                          style: const TextStyle(
-                            color: Color(0xFF355D7A),
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.07),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    color: Color(0xFF155A8A),
-                    size: 24,
+                ),
+
+                Positioned(
+                  right: 75,
+                  bottom: -55,
+                  child: Container(
+                    height: 105,
+                    width: 105,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.05),
+                    ),
                   ),
-                ],
-              ),
+                ),
+
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 17,
+                    vertical: 18,
+                  ),
+                  child: Row(
+                    children: [
+                      // Milk icon
+                      Container(
+                        height: 57,
+                        width: 57,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.17),
+                          borderRadius: BorderRadius.circular(17),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Icon(
+                          icon,
+                          color: Colors.white,
+                          size: 31,
+                        ),
+                      ),
+
+                      const SizedBox(width: 15),
+
+                      // Card content
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.17),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                ),
+                              ),
+                              child: const Text(
+                                'QUICK ACTION',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1,
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 8),
+
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+
+                            const SizedBox(height: 5),
+
+                            Text(
+                              subtitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      // Arrow
+                      Container(
+                        height: 37,
+                        width: 37,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
