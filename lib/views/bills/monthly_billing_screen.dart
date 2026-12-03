@@ -228,7 +228,7 @@ class _MonthlyBillingScreenState extends State<MonthlyBillingScreen> {
         final snapshot = await UserSession.collection('settings').doc('milk_rates').get();
         final savedRates = snapshot.data()?['extra_item_rates'];
         if (savedRates is Map) {
-          for (final type in const ['cow_milk', 'buffalo_milk', 'fresh_milk']) {
+          for (final type in const ['cow_milk', 'buffalo_milk', 'fresh_milk', 'tak_500ml', 'dahi_100', 'dahi_200', 'dahi_500', 'dahi_1kg']) {
             final value = savedRates[type];
             if (value is num && value > 0) milkRates[type] = value.toDouble();
           }
@@ -693,7 +693,7 @@ class _ExtraItemsPickerState extends State<_ExtraItemsPicker> {
         setState(() => _error = 'Enter a quantity greater than zero for $label.');
         return;
       }
-      final price = listedPrice == 0 ? (widget.itemRates[key] ?? 0) : listedPrice;
+      final price = widget.itemRates[key] ?? listedPrice;
       items.add({
         'label': label,
         'key': key,
@@ -736,7 +736,7 @@ class _ExtraItemsPickerState extends State<_ExtraItemsPicker> {
           ),
         ...widget.products.where((product) => !product.$2.startsWith('dahi_')).map((product) {
           final (label, key, listedPrice, unit) = product;
-          final price = listedPrice == 0 ? (widget.itemRates[key] ?? 0) : listedPrice;
+          final price = widget.itemRates[key] ?? listedPrice;
           return Column(children: [
             CheckboxListTile(
               dense: true,
@@ -760,7 +760,8 @@ class _ExtraItemsPickerState extends State<_ExtraItemsPicker> {
         const Divider(),
         const Align(alignment: Alignment.centerLeft, child: Text('Dahi size', style: TextStyle(fontWeight: FontWeight.w600))),
         ...widget.products.where((product) => product.$2.startsWith('dahi_')).map((product) {
-          final (label, key, price, unit) = product;
+          final (label, key, listedPrice, unit) = product;
+          final price = widget.itemRates[key] ?? listedPrice;
           return Column(children: [
             CheckboxListTile(
               dense: true,

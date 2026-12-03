@@ -18,6 +18,11 @@ class _MilkRatesScreenState extends State<MilkRatesScreen> {
     'cow_milk': TextEditingController(),
     'buffalo_milk': TextEditingController(),
     'fresh_milk': TextEditingController(),
+    'tak_500ml': TextEditingController(),
+    'dahi_100': TextEditingController(),
+    'dahi_200': TextEditingController(),
+    'dahi_500': TextEditingController(),
+    'dahi_1kg': TextEditingController(),
   };
   bool _loading = true;
   bool _saving = false;
@@ -27,6 +32,11 @@ class _MilkRatesScreenState extends State<MilkRatesScreen> {
     'cow_milk': 'Cow Milk',
     'buffalo_milk': 'Buffalo Milk',
     'fresh_milk': 'Fresh Cream Milk',
+    'tak_500ml': 'Tak 500 ml',
+    'dahi_100': 'Dahi 100 gm',
+    'dahi_200': 'Dahi 200 gm',
+    'dahi_500': 'Dahi 500 gm',
+    'dahi_1kg': 'Dahi 1 kg',
   };
 
   @override
@@ -110,7 +120,7 @@ class _MilkRatesScreenState extends State<MilkRatesScreen> {
                         SizedBox(height: 12),
                         Text('Set extra milk item prices', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
                         SizedBox(height: 5),
-                        Text('These prices are used for Cow Milk, Buffalo Milk, and Fresh Cream Milk extra items.', style: TextStyle(color: Colors.white)),
+                        Text('Set milk rates per liter and Tak or Dahi rates per pack.', style: TextStyle(color: Colors.white)),
                       ],
                     ),
                   ),
@@ -144,7 +154,7 @@ class _MilkRatesScreenState extends State<MilkRatesScreen> {
                           decoration: InputDecoration(
                             labelText: entry.value,
                             prefixIcon: const Icon(Icons.currency_rupee_rounded, color: AppTheme.primaryColor),
-                            suffixText: 'per liter',
+                            suffixText: entry.key.startsWith('dahi_') || entry.key == 'tak_500ml' ? 'per pack' : 'per liter',
                           ),
                           validator: (value) {
                             final rate = double.tryParse(value?.trim() ?? '');

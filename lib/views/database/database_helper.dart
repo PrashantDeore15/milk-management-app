@@ -18,7 +18,7 @@ class DatabaseHelper {
 
     _database = await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onCreate: _createDatabase,
       onUpgrade: _upgradeDatabase,
     );
@@ -131,7 +131,7 @@ class DatabaseHelper {
       """);
     }
     if (oldVersion < 4) await _createCustomerProducts(db);
-    if (oldVersion < 5) await _addExtraMilkRates(db);
+    if (oldVersion < 6) await _addExtraMilkRates(db);
   }
 
   Future<void> _createCustomerProducts(DatabaseExecutor db) async {
@@ -195,6 +195,11 @@ class DatabaseHelper {
       'cow_milk': 60.0,
       'buffalo_milk': 65.0,
       'fresh_milk': 70.0,
+      'tak_500ml': 22.0,
+      'dahi_100': 16.0,
+      'dahi_200': 32.0,
+      'dahi_500': 43.0,
+      'dahi_1kg': 130.0,
     }.entries) {
       await db.insert(
         'milk_rates',

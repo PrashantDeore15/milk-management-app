@@ -323,6 +323,11 @@ class FirestoreDataController {
       'cow_milk': 60,
       'buffalo_milk': 65,
       'fresh_milk': 70,
+      'tak_500ml': 22,
+      'dahi_100': 16,
+      'dahi_200': 32,
+      'dahi_500': 43,
+      'dahi_1kg': 130,
     };
 
     final result = Map<String, double>.from(defaults);

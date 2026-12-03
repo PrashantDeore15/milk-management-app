@@ -277,9 +277,7 @@ class _DailyMilkEntryScreenState extends State<DailyMilkEntryScreen> {
       for (final (label, key, listedPrice, unit) in products) {
         if (!selected.contains(key)) continue;
         final qty = double.tryParse(quantities[key]!.text) ?? 0;
-        final price = listedPrice == 0
-            ? (milkRates[key] ?? customer.rate)
-            : listedPrice;
+        final price = milkRates[key] ?? (listedPrice == 0 ? customer.rate : listedPrice);
         if (qty <= 0 || !qty.isFinite) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Enter a valid quantity for $label.')),
