@@ -1,4 +1,3 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -11,8 +10,7 @@ class CustomerListScreen extends StatefulWidget {
   const CustomerListScreen({super.key});
 
   @override
-  State<CustomerListScreen> createState() =>
-      _CustomerListScreenState();
+  State<CustomerListScreen> createState() => _CustomerListScreenState();
 }
 
 class _CustomerListScreenState extends State<CustomerListScreen> {
@@ -21,6 +19,10 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   List<CustomerModel> _customers = [];
   bool _loading = true;
   String _query = '';
+
+  static const Color primary = Color(0xFF075E73);
+  static const Color secondary = Color(0xFF078C9E);
+  static const Color background = Color(0xFFF4F8FA);
 
   @override
   void initState() {
@@ -34,7 +36,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     super.dispose();
   }
 
-  // Load customers from the signed-in user's Firestore collection.
   Future<void> _loadCustomers() async {
     if (mounted) {
       setState(() => _loading = true);
@@ -46,28 +47,22 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       }
 
       if (!UserSession.can('customers', 'view')) {
-        throw StateError(
-          'You do not have permission to view customers.',
-        );
+        throw StateError('You do not have permission to view customers.');
       }
 
-      final snapshot =
-      await UserSession.collection('customers').get();
+      final snapshot = await UserSession.collection('customers').get();
 
-      final customers = snapshot.docs.map((doc) {
-        final data = doc.data();
+      final customers = snapshot.docs
+          .map((doc) {
+            final data = doc.data();
 
-        // Adapt Firestore fields to the existing SQLite-style model.
-        return CustomerModel.fromFirestore(
-          doc.id,
-          data,
-        );
-      }).where((customer) => customer.isActive).toList();
+            return CustomerModel.fromFirestore(doc.id, data);
+          })
+          .where((customer) => customer.isActive)
+          .toList();
 
       customers.sort(
-            (a, b) => a.name.toLowerCase().compareTo(
-          b.name.toLowerCase(),
-        ),
+        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
       );
 
       if (!mounted) return;
@@ -84,6 +79,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('ग्राहक लोड झाले नाहीत: $e'),
+          behavior: SnackBarBehavior.floating,
         ),
       );
     }
@@ -109,9 +105,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AddCustomerScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AddCustomerScreen()),
     );
 
     if (result == true) {
@@ -127,11 +121,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => AddCustomerScreen(
-          customer: customer,
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => AddCustomerScreen(customer: customer)),
     );
 
     if (result == true) {
@@ -139,33 +129,29 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     }
   }
 
-  Future<void> _deactivateCustomer(
-      CustomerModel customer,
-      ) async {
+  Future<void> _deactivateCustomer(CustomerModel customer) async {
     if (!UserSession.can('customers', 'edit')) {
-      _showMessage(
-        'तुम्हाला ग्राहक Deactivate करण्याची परवानगी नाही.',
-      );
+      _showMessage('तुम्हाला ग्राहक Deactivate करण्याची परवानगी नाही.');
       return;
     }
 
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Deactivate Customer?'),
         content: Text(
           '${customer.name} यांचा जुना रेकॉर्ड कायम ठेवून '
-              'त्यांना Active यादीतून काढायचे आहे का?',
+          'त्यांना Active यादीतून काढायचे आहे का?',
         ),
         actions: [
           TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade600),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Deactivate'),
           ),
         ],
@@ -175,36 +161,51 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     if (confirm != true) return;
 
     try {
-      // The path is scoped to the authenticated user's UID.
       await UserSession.collection('customers')
           .doc(customer.id.toString())
           .update({
-        'is_active': false,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+            'is_active': false,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
 
       await _loadCustomers();
 
       if (!mounted) return;
-
       _showMessage('ग्राहक Deactivate झाला');
     } on FirebaseException catch (e) {
       if (!mounted) return;
 
-      _showMessage(
-        'Firestore त्रुटी: ${e.message ?? e.code}',
-      );
+      _showMessage('Firestore त्रुटी: ${e.message ?? e.code}');
     } catch (e) {
       if (!mounted) return;
-
       _showMessage('त्रुटी: $e');
     }
   }
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
     );
+  }
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+
+    if (parts.isEmpty || parts.first.isEmpty) return 'C';
+
+    if (parts.length == 1) {
+      return parts.first[0].toUpperCase();
+    }
+
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  bool _isCow(CustomerModel customer) {
+    return customer.milkType.toLowerCase() == 'cow';
   }
 
   @override
@@ -212,159 +213,598 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     final customers = _filteredCustomers;
 
     return Scaffold(
+      backgroundColor: background,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addCustomer,
-        backgroundColor: AppTheme.primaryColor,
+        backgroundColor: primary,
         foregroundColor: Colors.white,
+        elevation: 5,
         icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Add Customer'),
+        label: const Text(
+          'Add Customer',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
       ),
-      body: Column(
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(
+              child: _loading
+                  ? const Center(
+                      child: CircularProgressIndicator(color: primary),
+                    )
+                  : Column(
+                      children: [
+                        _buildSearch(),
+                        _buildListHeading(customers.length),
+                        Expanded(
+                          child: customers.isEmpty
+                              ? _buildEmptyState()
+                              : RefreshIndicator(
+                                  color: primary,
+                                  onRefresh: _loadCustomers,
+                                  child: ListView.builder(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      8,
+                                      16,
+                                      100,
+                                    ),
+                                    itemCount: customers.length,
+                                    itemBuilder: (context, index) {
+                                      return _buildCustomerCard(
+                                        customers[index],
+                                      );
+                                    },
+                                  ),
+                                ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Header section
+
+  Widget _buildHeader() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 16, 14, 18),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Color(0xFF075E73),
+            Color(0xFF078C9E),
+            Color(0xFF35B8A8),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(22),
+          bottomRight: Radius.circular(22),
+        ),
+      ),
+      child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) {
-                setState(() => _query = value);
-              },
-              decoration: InputDecoration(
-                hintText: 'Search name, mobile or address...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() => _query = '');
-                  },
-                  icon: const Icon(Icons.clear),
-                ),
+          Container(
+            height: 43,
+            width: 43,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.17),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.25),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
+            child: const Icon(
+              Icons.people_alt_rounded,
+              color: Colors.white,
+              size: 23,
             ),
-            child: Row(
+          ),
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'Active Customers',
+                  'Customer Management',
                   style: TextStyle(
+                    color: Colors.white,
                     fontSize: 17,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.2,
                   ),
                 ),
-                const Spacer(),
-                Text('${customers.length}'),
+                const SizedBox(height: 4),
+                Text(
+                  '${_customers.length} Active Customers • Manage your customers',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: _loading
-                ? const Center(
-              child: CircularProgressIndicator(),
-            )
-                : customers.isEmpty
-                ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.people_outline,
-                    size: 60,
-                    color: Colors.grey,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _query.isEmpty
-                        ? 'No customers yet'
-                        : 'No matching customers found',
-                  ),
-                  if (_query.isEmpty) ...[
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                      onPressed: _addCustomer,
-                      icon: const Icon(Icons.add),
-                      label: const Text(
-                        'Add First Customer',
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            )
-                : RefreshIndicator(
-              onRefresh: _loadCustomers,
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(
-                  12, 4, 12, 90,
-                ),
-                itemCount: customers.length,
-                itemBuilder: (context, index) {
-                  final customer = customers[index];
 
-                  return Card(
-                    margin: const EdgeInsets.only(
-                      bottom: 10,
-                    ),
-                    child: ListTile(
-                      contentPadding:
-                      const EdgeInsets.all(12),
-                      leading: CircleAvatar(
-                        backgroundColor:
-                        const Color(0xFFE1F5FE),
-                        child: Icon(
-                          Icons.person,
-                          color: AppTheme.primaryColor,
-                        ),
-                      ),
-                      title: Text(
-                        customer.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      subtitle: Padding(
-                        padding:
-                        const EdgeInsets.only(top: 6),
-                        child: Text(
-                          '${customer.mobile}\n'
-                              '${customer.milkType == 'cow' ? 'Cow Milk' : 'Buffalo Milk'}'
-                              ' • ${customer.morningQuantity} L/day\n'
-                              '₹${customer.rate.toStringAsFixed(2)} / L',
-                        ),
-                      ),
-                      isThreeLine: true,
-                      trailing: PopupMenuButton<String>(
-                        onSelected: (action) {
-                          if (action == 'edit') {
-                            _editCustomer(customer);
-                          } else if (action == 'deactivate') {
-                            _deactivateCustomer(customer);
-                          }
-                        },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(
-                            value: 'edit',
-                            child: Text('Edit'),
-                          ),
-                          PopupMenuItem(
-                            value: 'deactivate',
-                            child: Text('Deactivate'),
-                          ),
-                        ],
-                      ),
-                      onTap: () => _editCustomer(customer),
-                    ),
-                  );
-                },
+          const SizedBox(width: 8),
+
+          Container(
+            width: 39,
+            height: 39,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.25),
+              ),
+            ),
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              tooltip: 'Refresh Customers',
+              onPressed: _loadCustomers,
+              icon: const Icon(
+                Icons.refresh_rounded,
+                color: Colors.white,
+                size: 21,
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _headerStat({
+    required IconData icon,
+    required String title,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.13),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: Colors.white.withOpacity(0.15)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.white, size: 25),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Search section
+  Widget _buildSearch() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 14),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: TextField(
+          controller: _searchController,
+          onChanged: (value) {
+            setState(() => _query = value);
+          },
+          decoration: InputDecoration(
+            hintText: 'Search name, mobile or address...',
+            hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+            prefixIcon: const Icon(Icons.search_rounded, color: primary),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _query = '');
+                    },
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+            border: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(vertical: 17),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildListHeading(int count) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 2, 18, 8),
+      child: Row(
+        children: [
+          const Text(
+            'Customer List',
+            style: TextStyle(
+              color: Color(0xFF18323B),
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE1F2F4),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              '$count',
+              style: const TextStyle(
+                color: primary,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+          ),
+          const Spacer(),
+          const Icon(
+            Icons.verified_rounded,
+            color: Color(0xFF18A77B),
+            size: 17,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            'Active',
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Customer card
+  Widget _buildCustomerCard(CustomerModel customer) {
+    final isCow = _isCow(customer);
+    final milkColor = isCow ? const Color(0xFF168C73) : const Color(0xFF5275C5);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: const Color(0xFFEAF0F2)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.035),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(19),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(19),
+          onTap: () => _editCustomer(customer),
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      height: 49,
+                      width: 49,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            primary.withOpacity(0.12),
+                            secondary.withOpacity(0.20),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Center(
+                        child: Text(
+                          _initials(customer.name),
+                          style: const TextStyle(
+                            color: primary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            customer.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF19323B),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.phone_rounded,
+                                size: 13,
+                                color: Colors.grey.shade600,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                customer.mobile,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      tooltip: 'Customer options',
+                      icon: Icon(
+                        Icons.more_vert_rounded,
+                        color: Colors.grey.shade600,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      onSelected: (action) {
+                        if (action == 'edit') {
+                          _editCustomer(customer);
+                        } else if (action == 'deactivate') {
+                          _deactivateCustomer(customer);
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit_outlined, size: 19),
+                              SizedBox(width: 10),
+                              Text('Edit Customer'),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'deactivate',
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.person_off_outlined,
+                                color: Colors.red,
+                                size: 19,
+                              ),
+                              SizedBox(width: 10),
+                              Text(
+                                'Deactivate',
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                Divider(height: 1, color: Colors.grey.shade100),
+                const SizedBox(height: 13),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _infoItem(
+                        icon: Icons.water_drop_rounded,
+                        label: 'Milk Type',
+                        value: isCow ? 'Cow Milk' : 'Buffalo Milk',
+                        color: milkColor,
+                      ),
+                    ),
+                    Expanded(
+                      child: _infoItem(
+                        icon: Icons.local_drink_rounded,
+                        label: 'Daily Quantity',
+                        value: '${customer.morningQuantity} L',
+                        color: const Color(0xFF2876B9),
+                      ),
+                    ),
+                    Expanded(
+                      child: _infoItem(
+                        icon: Icons.currency_rupee_rounded,
+                        label: 'Rate / Litre',
+                        value: '₹${customer.rate.toStringAsFixed(2)}',
+                        color: const Color(0xFF168C73),
+                      ),
+                    ),
+                  ],
+                ),
+                if (customer.address.trim().isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: 15,
+                        color: Colors.grey.shade500,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          customer.address,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _infoItem({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 10),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Color(0xFF19323B),
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Empty state
+  Widget _buildEmptyState() {
+    final isSearching = _query.trim().isNotEmpty;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 105,
+              width: 105,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE5F3F5),
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: Icon(
+                isSearching
+                    ? Icons.search_off_rounded
+                    : Icons.people_outline_rounded,
+                size: 52,
+                color: primary,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              isSearching ? 'No Customers Found' : 'No Customers Yet',
+              style: const TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF19323B),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isSearching
+                  ? 'Try searching with another name or mobile number.'
+                  : 'Start managing your milk business by adding your first customer.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
+            if (!isSearching) ...[
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: _addCustomer,
+                style: FilledButton.styleFrom(
+                  backgroundColor: primary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 13,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                icon: const Icon(Icons.add),
+                label: const Text('Add First Customer'),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -199,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 8),
 
                     Text(
-                      'Milk Management System',
+                      'Prashant Milk',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
